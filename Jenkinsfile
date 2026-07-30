@@ -2,71 +2,109 @@ pipeline {
 
     agent any
 
+    environment {
+        SCANNER_HOME = tool 'SonarScanner'
+    }
+
     stages {
 
-        stage('Checkout') {
+        stage('Checkout Source Code') {
             steps {
-                git branch: 'main',
-                url: 'https://github.com/MUmerNaveed01/python-webapp'
+                checkout scm
             }
         }
 
+        stage('Display Branch') {
+            steps {
+                echo "Building Branch: ${env.BRANCH_NAME}"
+            }
+        }
 
-        stage('Install Dependencies') {
+        stage('Install Python Dependencies') {
             steps {
                 bat 'python -m pip install --upgrade pip'
                 bat 'pip install -r requirements.txt'
             }
         }
 
-
-        stage('Run Tests') {
+        stage('Run Unit Tests') {
             steps {
                 bat 'pytest'
             }
         }
 
-
-        stage('Build') {
+        stage('SonarQube Analysis') {
             steps {
-                bat 'echo Building Flask Application'
+                withSonarQubeEnv('SonarQube') {
+                    bat "\"%SCANNER_HOME%\\bin\\sonar-scanner.bat\""
+                }
             }
         }
 
-
-        stage('Deploy Dev') {
+        stage('Quality Gate') {
             steps {
-                bat '''
-                if not exist dev mkdir dev
-                copy app.py dev\\
-                '''
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
             }
         }
 
-
-        stage('Deploy Staging') {
+        stage('Build Application') {
             steps {
-                bat '''
-                if not exist staging mkdir staging
-                copy app.py staging\\
-                '''
+                bat 'echo Building Python Flask Application...'
             }
         }
 
-
-        stage('Deploy Production') {
+        stage('Deploy') {
             steps {
-                input message: 'Deploy to Production?', ok: 'Proceed'
+                script {
 
-                bat '''
-                if not exist production mkdir production
-                copy app.py production\\
-                '''
+                    if (env.BRANCH_NAME == "dev") {
+
+                        echo "Deploying to Development Environment"
+
+                        bat '''
+                        if not exist Dev mkdir Dev
+                        copy app.py Dev\\
+                        '''
+
+                    }
+
+                    else if (env.BRANCH_NAME == "staging") {
+
+                        echo "Deploying to Staging Environment"
+
+                        bat '''
+                        if not exist Staging mkdir Staging
+                        copy app.py Staging\\
+                        '''
+
+                    }
+
+                    else if (env.BRANCH_NAME == "main") {
+
+                        input(
+                            message: 'Deploy to Production?',
+                            ok: 'Deploy'
+                        )
+
+                        echo "Deploying to Production Environment"
+
+                        bat '''
+                        if not exist Production mkdir Production
+                        copy app.py Production\\
+                        '''
+                    }
+
+                }
             }
         }
 
+        stage('Run Flask Application') {
+            when {
+                branch 'dev'
+            }
 
-        stage('Run Application') {
             steps {
                 bat 'start python app.py'
             }
@@ -74,16 +112,24 @@ pipeline {
 
     }
 
-
     post {
 
         success {
-            echo 'Pipeline Completed Successfully ✅'
+            echo "========================================"
+            echo "Pipeline Executed Successfully"
+            echo "========================================"
         }
 
         failure {
-            echo 'Pipeline Failed ❌'
+            echo "========================================"
+            echo "Pipeline Failed"
+            echo "========================================"
+        }
+
+        always {
+            echo "Pipeline Finished"
         }
 
     }
+
 }
