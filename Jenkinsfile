@@ -48,9 +48,7 @@ pipeline {
         }
 
         stage('Deploy') {
-
             steps {
-
                 script {
 
                     if (env.BRANCH_NAME == "dev") {
@@ -62,9 +60,7 @@ pipeline {
                         copy app.py Dev\\
                         '''
 
-                    }
-
-                    else if (env.BRANCH_NAME == "staging") {
+                    } else if (env.BRANCH_NAME == "staging") {
 
                         echo "Deploying to Staging Environment"
 
@@ -73,9 +69,7 @@ pipeline {
                         copy app.py Staging\\
                         '''
 
-                    }
-
-                    else if (env.BRANCH_NAME == "main") {
+                    } else if (env.BRANCH_NAME == "main") {
 
                         input(
                             message: 'Deploy to Production?',
@@ -88,13 +82,9 @@ pipeline {
                         if not exist Production mkdir Production
                         copy app.py Production\\
                         '''
-
                     }
-
                 }
-
             }
-
         }
 
         stage('Run Flask Application') {
@@ -112,35 +102,30 @@ pipeline {
                 '''
 
                 bat 'ping 127.0.0.1 -n 11 > nul'
-
             }
-
         }
 
         stage('OWASP ZAP Scan') {
 
-    when {
-        branch 'dev'
-    }
+            when {
+                branch 'dev'
+            }
 
-    steps {
+            steps {
 
-        echo "Running OWASP ZAP Quick Scan..."
+                echo "Running OWASP ZAP Quick Scan..."
 
-        bat '''
-        cd /d "C:\\Program Files\\ZAP\\Zed Attack Proxy"
+                bat '''
+                cd /d "C:\\Program Files\\ZAP\\Zed Attack Proxy"
 
-        java -Xmx512m -jar zap-2.17.0.jar ^
-        -cmd ^
-        -port 8090 ^
-        -quickurl http://127.0.0.1:5000 ^
-        -quickprogress ^
-        -quickout "%WORKSPACE%\\zap-report.txt"
-        '''
-
-    }
-}
-
+                java -Xmx512m -jar zap-2.17.0.jar ^
+                -cmd ^
+                -port 8090 ^
+                -quickurl http://127.0.0.1:5000 ^
+                -quickprogress ^
+                -quickout "%WORKSPACE%\\zap-report.txt"
+                '''
+            }
         }
 
     }
@@ -149,12 +134,11 @@ pipeline {
 
         always {
 
-            archiveArtifacts artifacts: 'zap-report.txt', fingerprint: true, allowEmptyArchive: true
+            archiveArtifacts artifacts: 'zap-report.txt', allowEmptyArchive: true
 
             echo "========================================"
             echo "Pipeline Finished"
             echo "========================================"
-
         }
 
         success {
@@ -162,7 +146,6 @@ pipeline {
             echo "========================================"
             echo "Pipeline Executed Successfully"
             echo "========================================"
-
         }
 
         failure {
@@ -170,9 +153,6 @@ pipeline {
             echo "========================================"
             echo "Pipeline Failed"
             echo "========================================"
-
         }
-
     }
-
 }
