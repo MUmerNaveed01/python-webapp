@@ -4,6 +4,7 @@ pipeline {
 
     environment {
         SCANNER_HOME = tool 'SonarScanner'
+        ZAP_PATH = "C:\\Program Files\\ZAP\\Zed Attack Proxy\\zap.bat"
     }
 
     stages {
@@ -43,17 +44,17 @@ pipeline {
 
         stage('Build Application') {
             steps {
-                bat 'echo Building Python Flask Application...'
+                bat 'echo Building Flask Application...'
             }
         }
 
         stage('Deploy') {
+
             steps {
+
                 script {
 
                     if (env.BRANCH_NAME == "dev") {
-
-                        echo "Deploying to Development Environment"
 
                         bat '''
                         if not exist Dev mkdir Dev
@@ -64,8 +65,6 @@ pipeline {
 
                     else if (env.BRANCH_NAME == "staging") {
 
-                        echo "Deploying to Staging Environment"
-
                         bat '''
                         if not exist Staging mkdir Staging
                         copy app.py Staging\\
@@ -75,51 +74,89 @@ pipeline {
 
                     else if (env.BRANCH_NAME == "main") {
 
-                        input(
-                            message: 'Deploy to Production?',
-                            ok: 'Deploy'
-                        )
-
-                        echo "Deploying to Production Environment"
+                        input message: 'Deploy to Production?', ok: 'Deploy'
 
                         bat '''
                         if not exist Production mkdir Production
                         copy app.py Production\\
                         '''
+
                     }
 
                 }
+
             }
+
         }
 
         stage('Run Flask Application') {
+
             when {
                 branch 'dev'
             }
 
             steps {
-                bat 'start python app.py'
+
+                bat '''
+                start "" cmd /c python app.py
+                '''
+
+                bat 'timeout /t 10'
+
             }
+
         }
 
+        stage('OWASP ZAP Scan') {
+            when {
+                branch 'dev'
+            }
+            steps {
+                bat '''
+                "%ZAP_PATH%" ^
+                -cmd ^
+                -quickurl http://127.0.0.1:5000 ^
+                -quickprogress ^
+                -quickout zap-report.html
+                '''
+
+            }
+        }
     }
 
     post {
 
+        always {
+
+            archiveArtifacts artifacts: 'zap-report.html', allowEmptyArchive: true
+
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: '.',
+                reportFiles: 'zap-report.html',
+                reportName: 'OWASP ZAP Report'
+            ])
+
+            echo "Pipeline Finished"
+
+        }
+
         success {
+
             echo "========================================"
             echo "Pipeline Executed Successfully"
             echo "========================================"
+
         }
 
         failure {
+
             echo "========================================"
             echo "Pipeline Failed"
             echo "========================================"
-        }
 
-        always {
-            echo "Pipeline Finished"
         }
 
     }
