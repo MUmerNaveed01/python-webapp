@@ -109,7 +109,7 @@ pipeline {
                 start "" cmd /c "python app.py"
                 '''
 
-                bat 'timeout /t 10'
+                bat 'ping 127.0.0.1 -n 11 > nul'
 
             }
 
