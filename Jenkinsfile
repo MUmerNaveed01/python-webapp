@@ -4,7 +4,6 @@ pipeline {
 
     environment {
         SCANNER_HOME = tool 'SonarScanner'
-        ZAP_PATH = "C:\\Program Files\\ZAP\\Zed Attack Proxy\\zap.bat"
     }
 
     stages {
@@ -44,7 +43,7 @@ pipeline {
 
         stage('Build Application') {
             steps {
-                bat 'echo Building Flask Application...'
+                bat 'echo Building Python Flask Application...'
             }
         }
 
@@ -56,6 +55,8 @@ pipeline {
 
                     if (env.BRANCH_NAME == "dev") {
 
+                        echo "Deploying to Development Environment"
+
                         bat '''
                         if not exist Dev mkdir Dev
                         copy app.py Dev\\
@@ -64,6 +65,8 @@ pipeline {
                     }
 
                     else if (env.BRANCH_NAME == "staging") {
+
+                        echo "Deploying to Staging Environment"
 
                         bat '''
                         if not exist Staging mkdir Staging
@@ -74,7 +77,12 @@ pipeline {
 
                     else if (env.BRANCH_NAME == "main") {
 
-                        input message: 'Deploy to Production?', ok: 'Deploy'
+                        input(
+                            message: 'Deploy to Production?',
+                            ok: 'Deploy'
+                        )
+
+                        echo "Deploying to Production Environment"
 
                         bat '''
                         if not exist Production mkdir Production
@@ -98,7 +106,7 @@ pipeline {
             steps {
 
                 bat '''
-                start "" cmd /c python app.py
+                start "" cmd /c "python app.py"
                 '''
 
                 bat 'timeout /t 10'
@@ -108,12 +116,15 @@ pipeline {
         }
 
         stage('OWASP ZAP Scan') {
+
             when {
                 branch 'dev'
             }
+
             steps {
+
                 bat '''
-                "%ZAP_PATH%" ^
+                "C:\\Program Files\\ZAP\\Zed Attack Proxy\\zap.bat" ^
                 -cmd ^
                 -quickurl http://127.0.0.1:5000 ^
                 -quickprogress ^
@@ -121,14 +132,14 @@ pipeline {
                 '''
 
             }
+
         }
+
     }
 
     post {
 
         always {
-
-            archiveArtifacts artifacts: 'zap-report.html', allowEmptyArchive: true
 
             publishHTML(target: [
                 allowMissing: true,
@@ -136,7 +147,7 @@ pipeline {
                 keepAll: true,
                 reportDir: '.',
                 reportFiles: 'zap-report.html',
-                reportName: 'OWASP ZAP Report'
+                reportName: 'OWASP ZAP Security Report'
             ])
 
             echo "Pipeline Finished"
