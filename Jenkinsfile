@@ -119,25 +119,27 @@ pipeline {
 
         stage('OWASP ZAP Scan') {
 
-            when {
-                branch 'dev'
-            }
+    when {
+        branch 'dev'
+    }
 
-            steps {
+    steps {
 
-                echo "Running OWASP ZAP Quick Scan..."
+        echo "Running OWASP ZAP Quick Scan..."
 
-                bat '''
-                cd /d "C:\\Program Files\\ZAP\\Zed Attack Proxy"
+        bat '''
+        cd /d "C:\\Program Files\\ZAP\\Zed Attack Proxy"
 
-                java -Xmx512m -jar zap-2.17.0.jar ^
-                -cmd ^
-                -quickurl http://127.0.0.1:5000 ^
-                -quickprogress ^
-                -quickout "%WORKSPACE%\\zap-report.txt"
-                '''
+        java -Xmx512m -jar zap-2.17.0.jar ^
+        -cmd ^
+        -port 8090 ^
+        -quickurl http://127.0.0.1:5000 ^
+        -quickprogress ^
+        -quickout "%WORKSPACE%\\zap-report.txt"
+        '''
 
-            }
+    }
+}
 
         }
 
