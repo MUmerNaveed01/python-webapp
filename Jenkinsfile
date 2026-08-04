@@ -33,6 +33,30 @@ pipeline {
             }
         }
 
+        stage('Trivy Scan') {
+            steps {
+                echo "Running Trivy Security Scan..."
+
+                bat '''
+                trivy fs --severity HIGH,CRITICAL --format table . > trivy-report.txt
+                '''
+
+                archiveArtifacts artifacts: 'trivy-report.txt', allowEmptyArchive: true
+            }
+        }
+
+        stage('Grype Scan') {
+            steps {
+                echo "Running Grype Security Scan..."
+
+                bat '''
+                grype dir:. -o table > grype-report.txt
+                '''
+
+                archiveArtifacts artifacts: 'grype-report.txt', allowEmptyArchive: true
+            }
+        }
+
         stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQube') {
@@ -134,6 +158,8 @@ pipeline {
 
         always {
 
+            archiveArtifacts artifacts: 'trivy-report.txt', allowEmptyArchive: true
+            archiveArtifacts artifacts: 'grype-report.txt', allowEmptyArchive: true
             archiveArtifacts artifacts: 'zap-report.txt', allowEmptyArchive: true
 
             echo "========================================"
