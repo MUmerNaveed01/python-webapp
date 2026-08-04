@@ -4,6 +4,9 @@ pipeline {
 
     environment {
         SCANNER_HOME = tool 'SonarScanner'
+
+        TRIVY = 'C:\\trivy_0.73.0_windows-64bit\\trivy.exe'
+        GRYPE = 'C:\\Users\\umerh\\AppData\\Local\\Microsoft\\WinGet\\Links\\grype.exe'
     }
 
     stages {
@@ -38,10 +41,12 @@ pipeline {
                 echo "Running Trivy Security Scan..."
 
                 bat '''
-                trivy fs --severity HIGH,CRITICAL --format table . > trivy-report.txt
+                "%TRIVY%" --version
+                "%TRIVY%" fs --severity HIGH,CRITICAL --format table . > trivy-report.txt
                 '''
 
-                archiveArtifacts artifacts: 'trivy-report.txt', allowEmptyArchive: true
+                archiveArtifacts artifacts: 'trivy-report.txt',
+                    allowEmptyArchive: true
             }
         }
 
@@ -50,10 +55,12 @@ pipeline {
                 echo "Running Grype Security Scan..."
 
                 bat '''
-                grype dir:. -o table > grype-report.txt
+                "%GRYPE%" version
+                "%GRYPE%" dir:. -o table > grype-report.txt
                 '''
 
-                archiveArtifacts artifacts: 'grype-report.txt', allowEmptyArchive: true
+                archiveArtifacts artifacts: 'grype-report.txt',
+                    allowEmptyArchive: true
             }
         }
 
@@ -158,9 +165,14 @@ pipeline {
 
         always {
 
-            archiveArtifacts artifacts: 'trivy-report.txt', allowEmptyArchive: true
-            archiveArtifacts artifacts: 'grype-report.txt', allowEmptyArchive: true
-            archiveArtifacts artifacts: 'zap-report.txt', allowEmptyArchive: true
+            archiveArtifacts artifacts: 'trivy-report.txt',
+                allowEmptyArchive: true
+
+            archiveArtifacts artifacts: 'grype-report.txt',
+                allowEmptyArchive: true
+
+            archiveArtifacts artifacts: 'zap-report.txt',
+                allowEmptyArchive: true
 
             echo "========================================"
             echo "Pipeline Finished"
